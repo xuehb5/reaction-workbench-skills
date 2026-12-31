@@ -6,6 +6,8 @@
 
 ## 好作品
 
+优先用 SKILL.md 的主流程逐个复算真实版本，工具按需选用。METHODS.md 保留专用核算接口和适用边界。
+
 [独立作品和复算入口](https://github.com/xuehb5/reaction-workbench-skills/tree/main/batch-designer)
 
 新增 contrast.py 以分数消元验证预设对比是否落入设计矩阵行空间，并在允许的补点中找出最小可估修复。运行 python contrast.py --demo > matrix.json 和 python contrast.py matrix.json。四个模拟单位中处理和批次完全重合，设计秩为 2，两个水平虽都有观测，处理效应却不可单独估计。增加第二批对照或第一批处理均能解除混杂，重复原对照无效。新增 campaign.py 对计划做连续档期与验证资源复算，可运行 python example_campaign.py 自检。
@@ -19,7 +21,7 @@ python "$S/design.py" --demo > example.json
 python "$S/design.py" example.json > audit.json
 ```
 
-design.py 读取 arms，含唯一 id、独立重复数 rep、每次用量 qty 和费用 fee、覆盖标签 covers、阶段 phase（screen 或 validation）。mandatory 必选组，required 必覆标签，exclude 互斥集合，limit 给出成本、时间与库存上限。machine 见 SKILL.md。输出 evaluations 全表、最低成本可行组合及固定 seed 的分阶段区组顺序，空集返回 no_design。
+design.py 读取 arms，含唯一 id、独立重复数 rep、每次用量 qty 和费用 fee、覆盖标签 covers、阶段 phase（screen 或 validation）。mandatory 必选组，required 必覆标签，exclude 互斥集合，limit 给出成本、时间与库存上限。machine 见 METHODS.md。输出 evaluations 全表、最低成本可行组合及固定 seed 的分阶段区组顺序，空集返回 no_design。
 
 沿用工作台 booking.py 的批量计费方法。最多 16 组，示例为等时同机位、单库存和统一预约。阶段必须分开预约、批间损耗或另有价格档次时独立计费。重复数和科学充分性须有外部依据。
 
@@ -28,3 +30,17 @@ design.py 读取 arms，含唯一 id、独立重复数 rep、每次用量 qty �
 五个候选组共 31 个非空子集，只有 control、A、B、verify 同时满足要求。共 8 个样本，四批各 10 分钟，准备 5 分钟，计费 45 加固定费 3 和耗材 10 得 58。换用 C 需 64，超过 62 的限额。删除验证组即使更便宜也被排除。
 
 以上均为本地模拟自检。正式三例及基础 Agent 对照由平台运行。保留脚本、来源与版本，在规则或输入变化时逐行重算。
+
+## 怎样复查有限域决策
+
+在 Python 3.10+ 中运行下列标准库示例。数据是模拟的，不含真实案例答案。
+
+```sh
+python witness.py --demo > trial.json
+python witness.py trial.json > result.json
+python verify.py
+```
+
+9 个设置包含 1、2、3 个验证样本和 10、20、30 分钟三档。总费用为 20 加每样本 20 再加时长数值，总时间为 10 加样本数乘时长。限额 80、时限 60、至少两份验证样本，按较长时长优先。只按验证数量和时间看，3×10 也能做，但其费用 90 已越界。逐项联审仅 2×10 与 2×20 通过，首选 2×20。从 1×10 开始只改一项的最近方案是 2×10，说明最小修改和全局优选不同。把预算调至 69 后，即便最便宜的双样也要 70，费用与样本下限冲突。把原限额恢复而将所有 ready 留空，会有两个待核方案，不能宣判无解。
+
+verify.py 独立用 63 档预算与 5 档时限穷举，逐一核对可行计数、最优并列、三个原版的最小修改和每项不可删的冲突证据，315 种组合一致。另测严格边界、跨界区间、缺证与禁止修改。决策工具不替代原文抽取，不接受未核实的优先级；改变设置键的划分也会改变“修改几项”的含义。
