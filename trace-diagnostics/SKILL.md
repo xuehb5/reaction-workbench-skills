@@ -49,6 +49,12 @@ python "$S/diagnose.py" example.json > audit.json
 
 diagnose.py 读取数组，每行给 id、source、metric、unit、value。可交换样本给 group，有序采样给 series、position、lo、hi。输出 groups、series、missing。默认仅对至少五个观测且 MAD 非零的组标记绝对修正 Z 大于 3.5 的值，这是探索性阈值。MAD 为零时只提示检查分辨率。位置重复需先分清身份。
 
+## 重复测试的分母
+
+对两种分类方法的多次划分，按题定数据版本、划分顺序、种子、预处理与训练配置实际运行。先划分再拟合任何预处理。记录方法参数、包版本、每折类别计数与逐对象真值和预测。检查测试样本有无泄漏，单列重复测试交集和从未进入测试的样本。输出指定主指标，再报告各折分布、差值、错误 ID、类别混淆和最受影响的观察。相同或近似特征不代表同一身份，不据此删样。
+
+逐对象结果可给 paired.report(splits)，接口同 labcheck.compare。按划分等权、按测试事件等权、按已测试对象等权三种口径分列准确率差。对比是否被重复出现的困难样本驱动，列举典型反例及证据。重合划分不能按独立重复估算显著性。需要新验证时预先确定新增独立样本的评价口径，不观察测试结果再改规则。其他实验类型跳过此节。
+
 ## 两种口径会让谁改变结论
 
 按同一 ID 和单位分别复算原始与替代口径，切勿只比较总体平均。可直接 from sensitivity import compare，以字典传参。python "$S/sensitivity.py" --demo 展示结构。unit 为统一量纲，methods 给 a、b 的定义，rows 中每项含 id、source、block、a、b；block 是真实可整体省略的组，如批次。缺一侧填 null，保留定位并单列。rules 可为空，或含 name、source、op、limit。命令 python "$S/sensitivity.py" paired.json 输出逐行 b−a、每条阈值的翻转 ID、按行均值、等组均值及整组留出后的均值与符号变化。
