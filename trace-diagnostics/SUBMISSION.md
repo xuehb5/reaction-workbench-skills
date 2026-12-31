@@ -25,8 +25,26 @@ inversion.py 取自自研工作台 dose_frontier 的区间比较。它枚举早�
 
 ## 好效果
 
+运行 python cells.py 输入.xlsx cells.jsonl > sheets.json，其中 cells.jsonl 应为新路径。标准库读取工作表 XML，保留坐标、公式、原始值、错误、样式索引和合并区域，汇总表级缺缓存位置。不解释日期格式，不重算公式，不处理旧式 .xls。可选的 python test_cells.py 用 openpyxl 3.1.5 写模拟簿并独立读回。12 表均能定位到错误值、合并范围、零值与布尔值，隐藏表未遗漏。12 个公式中 1 个有缓存、11 个缺缓存，核对一致。仅该测试需要额外安装 openpyxl。
+
 用 python sensitivity.py --demo > paired.json 和 python sensitivity.py paired.json 演示批次影响。模拟的五条中一条未配对，保留为缺失。四对变化为 +1、+1、+1、−2，按行平均为 +0.25，两个组等权则为 −0.5。按严格大于 5 的规则，具体翻转对象为 0、2、3。差异揭示结论对权重的依赖，不能说明任何组出错。python check_sensitivity.py 在 100 张不同大小的模拟表上用精确分数及分组总数独立核对留组结果、符号翻转和跨阈值 ID。
 
 模拟组 9、10、10、11、12、26 另含一条缺失。中位数 10.5，MAD 为 1，标记 26，含该点均值 13，留一均值 10.4。序列 0.60 与 0.59 的 ±0.02 区间重叠，0.60 到 0.45 的区间间隔为 0.11。只报告两对明确下降，不把它们当作两次独立失败。
 
 以上均为本地模拟自检。正式三例及基础 Agent 对照由平台运行。保留脚本、来源与版本，在规则或输入变化时逐行重算。
+
+
+## 随包核对示例
+
+运行 python test_delivery.py。模拟任务的案例编号 T、版本 v1、金额 25 同时来自任务和明细。改成另一版 ID、空方案、缺文件、错误枚举、布尔型金额或相差 0.1，在 0.01 容差下相应检查都会报错。差 0.001 时数值核对通过。重复键与非有限数会被拒绝。这是对结构和关联值的检查，不能发现源数据提取本身有误。
+
+令 S 为本目录。python "$S/delivery.py" /input/case.json 可生成有文件摘要的清单。python "$S/delivery.py" /input/case.json /app/output confirm.json 可检查交付物，错误时退出码非零。下面是 confirm.json 的模拟结构，按实际合同改字段和路径。keys 列出额外要求的结果顶层键，ids 要在指定 ID 字段中出现。checks 每一项把主结果的 JSON 指针与一处原始材料或独立计算文件对照。root 为 input 时相对案例所在目录，为 output 时相对产物目录。atol 是绝对数值容差，必须有依据，省略即逐值比较。字段名中的斜线和波浪线分别转义为 ~1 与 ~0。
+
+```json
+{"files":["totals.json"],"keys":["method"],"ids":["v1"],"id_keys":["id"],"checks":[
+ {"dest":"/plans/0/id","root":"input","file":"case.json","source":"/version"},
+ {"dest":"/plans/0/cost","root":"output","file":"totals.json","source":"/cost","atol":0.01}
+]}
+```
+
+仅自动核对明确列出的键、常见单类型、枚举、最小行数、指定 ID 和值。集合覆盖、错位映射、任务自定义协议与自然语言条件仍须手工或用专用断言核验。
